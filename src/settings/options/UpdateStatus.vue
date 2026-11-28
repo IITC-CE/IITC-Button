@@ -26,7 +26,8 @@ import browser from "webextension-polyfill";
 import type { CheckStatus, UpdateStatus } from "lib-iitc-manager";
 import { t } from "@/i18n";
 import { managerErrorText } from "@/manager-errors";
-import type { FrontendMessage } from "@/types/messages";
+import { subscribeUpdateStatus } from "@/update-status";
+import { timeAgo, timeUntil } from "@/relative-time";
 
 export default defineComponent({
   name: "UpdateStatus",
@@ -36,6 +37,7 @@ export default defineComponent({
       // Ticks while the page is open, so that relative times stay current
       now: Date.now(),
       clock: null as ReturnType<typeof setInterval> | null,
+      unsubscribe: null as (() => void) | null,
     };
   },
   computed: {
@@ -53,7 +55,7 @@ export default defineComponent({
     statusText(): string {
       if (this.error) return t("updateCheckFailed", this.error);
       const lastCheck = this.check?.lastCheck;
-      if (lastCheck) return t("updateLastCheck", this.timeAgo(lastCheck));
+      if (lastCheck) return t("updateLastCheck", timeAgo(lastCheck, this.now));
       return this.isChecking ? t("updateChecking") : "";
     },
     statusDetail(): string {
@@ -61,7 +63,7 @@ export default defineComponent({
       // Without a result the first line already says that a check runs
       if (!check?.lastCheck && !check?.retry) return "";
       if (check.checking) return t("updateChecking");
-      const time = this.timeUntil(check.nextCheck);
+      const time = timeUntil(check.nextCheck, this.now);
       return t(this.error ? "updateNextAttempt" : "updateNextCheck", time);
     },
   },
@@ -70,47 +72,15 @@ export default defineComponent({
     retry() {
       browser.runtime.sendMessage({ type: "forceFullUpdate" }).catch(() => {});
     },
-    relativeTime(): Intl.RelativeTimeFormat {
-      return new Intl.RelativeTimeFormat(browser.i18n.getUILanguage(), {
-        numeric: "auto",
-      });
-    },
-    /** Relative time of a past unix time in seconds */
-    timeAgo(time: number): string {
-      const diff = Math.floor(this.now / 1000 - time);
-      if (diff < 60) return t("updateLastCheckJustNow");
-      const rtf = this.relativeTime();
-      if (diff < 3600) return rtf.format(-Math.floor(diff / 60), "minute");
-      if (diff < 86400) return rtf.format(-Math.floor(diff / 3600), "hour");
-      return rtf.format(-Math.floor(diff / 86400), "day");
-    },
-    /** Relative time of a future unix time in seconds */
-    timeUntil(time: number): string {
-      const diff = Math.max(Math.ceil(time - this.now / 1000), 1);
-      const rtf = this.relativeTime();
-      if (diff < 60) return rtf.format(diff, "second");
-      const minutes = Math.ceil(diff / 60);
-      if (minutes < 60) return rtf.format(minutes, "minute");
-      const hours = Math.round(diff / 3600);
-      if (hours < 24) return rtf.format(hours, "hour");
-      return rtf.format(Math.round(diff / 86400), "day");
-    },
-    onMessage(request: unknown) {
-      const msg = request as FrontendMessage;
-      if (msg.type === "updateStatusChanged") this.status = msg.status;
-    },
   },
-  async mounted() {
+  mounted() {
     this.clock = setInterval(() => (this.now = Date.now()), 1000);
-    browser.runtime.onMessage.addListener(this.onMessage);
-    const status = (await browser.runtime.sendMessage({
-      type: "getUpdateStatus",
-    })) as UpdateStatus | undefined;
-    // A status sent while the request was pending is newer
-    if (status && !this.status) this.status = status;
+    this.unsubscribe = subscribeUpdateStatus(
+      (status) => (this.status = status),
+    );
   },
   beforeUnmount() {
-    browser.runtime.onMessage.removeListener(this.onMessage);
+    this.unsubscribe?.();
     if (this.clock) clearInterval(this.clock);
   },
 });

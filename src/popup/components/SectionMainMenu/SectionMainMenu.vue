@@ -6,6 +6,7 @@
       <ChannelStrip :collapsed="!!search_query"></ChannelStrip>
       <SearchBar v-model="search_query"></SearchBar>
     </div>
+    <ChannelBanner v-show="!search_query"></ChannelBanner>
     <Tags :categories="categories" :all_plugins="plugins_flat"></Tags>
     <PluginList
       :plugins="pluginsToDisplay"
@@ -26,6 +27,7 @@
 <script lang="ts">
 import Title from "./Title.vue";
 import ChannelStrip from "./ChannelStrip.vue";
+import ChannelBanner from "./ChannelBanner.vue";
 import PluginSheet from "./PluginSheet.vue";
 import SearchBar from "./SearchBar.vue";
 import { type PropType, toRaw } from "vue";
@@ -173,6 +175,7 @@ export default defineComponent({
     PluginList,
     Title,
     ChannelStrip,
+    ChannelBanner,
     PluginSheet,
     SearchBar,
   },
