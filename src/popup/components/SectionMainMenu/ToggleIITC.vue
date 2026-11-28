@@ -14,7 +14,7 @@
 <script lang="ts">
 import browser from "webextension-polyfill";
 import { t } from "@/i18n";
-import Switch from "@/popup/components/Switch.vue";
+import Switch from "@/components/Switch.vue";
 
 export default defineComponent({
   name: "ToggleIITC",
