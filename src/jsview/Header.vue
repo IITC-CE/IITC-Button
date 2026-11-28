@@ -140,6 +140,7 @@ export default defineComponent({
 }
 #addUserScript.hide {
   opacity: 0;
+  pointer-events: none;
 }
 
 .btn {
