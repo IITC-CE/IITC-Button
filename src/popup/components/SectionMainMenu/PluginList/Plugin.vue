@@ -35,7 +35,7 @@
 import { type PropType } from "vue";
 import { mixin } from "@/popup/components/mixins";
 import { emitter } from "@/popup/eventBus";
-import Switch from "@/popup/components/Switch.vue";
+import Switch from "@/components/Switch.vue";
 import type { Plugin } from "lib-iitc-manager";
 
 export default defineComponent({

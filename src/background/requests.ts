@@ -2,8 +2,12 @@
 
 import browser from "webextension-polyfill";
 import type WebExt from "webextension-polyfill";
-import { IS_USERSCRIPTS_API } from "@/userscripts/env";
+import { IS_SAFARI, IS_USERSCRIPTS_API } from "@/userscripts/env";
 import { parseMeta, fetchResource, getUniqueId } from "lib-iitc-manager";
+import {
+  is_userjs_intercept_enabled,
+  USERJS_INTERCEPT_KEY,
+} from "@/userscripts/utils";
 
 const IS_CHROME = !!(globalThis as Record<string, unknown>)["chrome"];
 const whitelist = [
@@ -20,7 +24,7 @@ const cache: Record<number, string> = {};
 // webRequest mode: saves URL to cache; webRequestBlocking mode: cancels navigation and triggers plugin check
 export function onBeforeRequest(
   req: WebExt.WebRequest.OnBeforeRequestDetailsType,
-): WebExt.WebRequest.BlockingResponse | void {
+): WebExt.WebRequest.BlockingResponseOrPromiseOrVoid {
   const { method, tabId, url } = req;
 
   if (IS_USERSCRIPTS_API) {
@@ -41,13 +45,21 @@ export function onBeforeRequest(
     }
 
     if (!blacklist.some(matches, url) || whitelist.some(matches, url)) {
-      maybeInstallUserJs(tabId, url).then();
-      return { cancel: true };
+      // A disabled setting lets the request through without a cancel-and-reload cycle
+      return is_userjs_intercept_enabled().then((enabled) => {
+        if (!enabled) {
+          delete cache[tabId];
+          return {};
+        }
+        maybeInstallUserJs(tabId, url).then();
+        return { cancel: true };
+      });
     }
   }
 }
 
-if (browser.webRequest) {
+// Safari does not deliver webRequest events to a non-persistent background
+if (browser.webRequest && !IS_SAFARI) {
   const extraInfoSpec: WebExt.WebRequest.OnBeforeRequestOptions[] =
     !IS_USERSCRIPTS_API ? ["blocking"] : [];
   browser.webRequest.onBeforeRequest.addListener(
@@ -68,73 +80,78 @@ if (browser.webRequest) {
   );
 }
 
-if (browser.declarativeNetRequest) {
-  browser.runtime.onInstalled.addListener(async function () {
-    // restore the default rule if the extension is installed or updated
-    const existingRules = await browser.declarativeNetRequest.getDynamicRules();
+// Rule 1 always stays so that `#pass` links reach the browser or another userscript manager
+async function applyUserJsRules(): Promise<void> {
+  const existingRules = await browser.declarativeNetRequest.getDynamicRules();
+  const redirect = { extensionPath: "/jsview.html" };
+  const rules: WebExt.DeclarativeNetRequest.Rule[] = [
+    {
+      id: 1,
+      priority: 10,
+      action: {
+        type: "allow",
+      },
+      condition: {
+        urlFilter: "|*.user.js*#pass|",
+        resourceTypes: ["main_frame"],
+      },
+    },
+  ];
+  if (await is_userjs_intercept_enabled()) {
+    rules.push(
+      {
+        id: 2,
+        priority: 2,
+        action: { type: "redirect", redirect },
+        condition: {
+          urlFilter: "||github.com/*/*/raw/*/*.user.js",
+          requestDomains: ["github.com"],
+          resourceTypes: ["main_frame"],
+        },
+      },
+      {
+        id: 3,
+        priority: 2,
+        action: { type: "redirect", redirect },
+        condition: {
+          urlFilter: "||gitlab.com/*/*/-/raw/*/*.user.js",
+          requestDomains: ["gitlab.com"],
+          resourceTypes: ["main_frame"],
+        },
+      },
+      {
+        id: 4,
+        priority: 1,
+        action: { type: "redirect", redirect },
+        condition: {
+          urlFilter: "|*.user.js^",
+          excludedRequestDomains: ["github.com", "gitlab.com"],
+          resourceTypes: ["main_frame"],
+        },
+      },
+    );
+  }
 
-    const jsview_url = await browser.runtime.getURL(`/jsview.html`);
-    browser.declarativeNetRequest.updateDynamicRules({
-      removeRuleIds: existingRules.map((rule) => rule.id),
-      addRules: [
-        {
-          id: 1,
-          priority: 10,
-          action: {
-            type: "allow",
-          },
-          condition: {
-            urlFilter: "|*.user.js*#pass|",
-            resourceTypes: ["main_frame"],
-          },
-        },
-        {
-          id: 2,
-          priority: 2,
-          action: {
-            type: "redirect",
-            redirect: {
-              url: jsview_url,
-            },
-          },
-          condition: {
-            urlFilter: "||github.com/*/*/raw/*/*.user.js",
-            requestDomains: ["github.com"],
-            resourceTypes: ["main_frame"],
-          },
-        },
-        {
-          id: 3,
-          priority: 2,
-          action: {
-            type: "redirect",
-            redirect: {
-              url: jsview_url,
-            },
-          },
-          condition: {
-            urlFilter: "||gitlab.com/*/*/-/raw/*/*.user.js",
-            requestDomains: ["gitlab.com"],
-            resourceTypes: ["main_frame"],
-          },
-        },
-        {
-          id: 4,
-          priority: 1,
-          action: {
-            type: "redirect",
-            redirect: {
-              url: jsview_url,
-            },
-          },
-          condition: {
-            urlFilter: "|*.user.js^",
-            excludedRequestDomains: ["github.com", "gitlab.com"],
-            resourceTypes: ["main_frame"],
-          },
-        },
-      ],
-    });
+  await browser.declarativeNetRequest.updateDynamicRules({
+    removeRuleIds: existingRules.map((rule) => rule.id),
+    addRules: rules,
+  });
+}
+
+// Serialized so that quick toggles cannot leave the rules out of sync with the setting
+let rulesUpdate: Promise<void> = Promise.resolve();
+function scheduleUserJsRules(): void {
+  rulesUpdate = rulesUpdate.then(applyUserJsRules).catch((error) => {
+    console.error("IITC Button: failed to update .user.js rules", error);
+  });
+}
+
+if (browser.declarativeNetRequest) {
+  // Dynamic rules persist across updates, so they are rebuilt from the current setting
+  browser.runtime.onInstalled.addListener(scheduleUserJsRules);
+  browser.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName !== "local" || !(USERJS_INTERCEPT_KEY in changes)) return;
+    scheduleUserJsRules();
   });
 }
 
@@ -145,6 +162,18 @@ async function bypass(tabId: number, url: string): Promise<void> {
   await browser.tabs.update(tabId, { url });
 }
 
+// Reopens the URL in the tab past the interception, for the browser or another userscript manager
+export async function openUserJsWithoutInterception(
+  tabId: number,
+  url: string,
+): Promise<void> {
+  if (IS_USERSCRIPTS_API) {
+    await browser.tabs.update(tabId, { url: `${url}#pass` });
+  } else {
+    await bypass(tabId, url);
+  }
+}
+
 /**
  * Checks the URL for availability of the IITC plugin.
  * Closes the tab if the URL was opened in a new tab.
@@ -152,14 +181,6 @@ async function bypass(tabId: number, url: string): Promise<void> {
  *
  */
 async function maybeInstallUserJs(tabId: number, url: string): Promise<void> {
-  const IITC_is_enabled = await browser.storage.local
-    .get(["IITC_is_enabled"])
-    .then((data) => data.IITC_is_enabled);
-  if (IITC_is_enabled === false) {
-    await bypass(tabId, url);
-    return;
-  }
-
   const { data: code } = await fetchResource(url);
 
   if (!code || typeof code !== "string") {

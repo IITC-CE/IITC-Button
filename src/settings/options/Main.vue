@@ -81,6 +81,28 @@
             </div>
           </div>
         </section>
+
+        <section v-if="!isSafari">
+          <div class="block-head">
+            <div class="block-title">{{ t("userJsLinksTitle") }}</div>
+            <div class="block-sub">{{ t("userJsLinksHint") }}</div>
+          </div>
+          <div class="card">
+            <button
+              class="row row--toggle"
+              role="switch"
+              :aria-checked="interceptUserJs"
+              @click="toggleInterceptUserJs"
+            >
+              <i class="material-icons row__icon">extension</i>
+              <div class="row__text">
+                <div class="row__title">{{ t("interceptUserJs") }}</div>
+                <div class="row__sub">{{ t("interceptUserJsHint") }}</div>
+              </div>
+              <Switch :checked="interceptUserJs" />
+            </button>
+          </div>
+        </section>
       </div>
     </div>
   </div>
@@ -91,13 +113,22 @@ import browser from "webextension-polyfill";
 import { t } from "@/i18n";
 import CustomServer from "./CustomServer.vue";
 import IntervalSelector from "./IntervalSelector.vue";
+import Switch from "@/components/Switch.vue";
+import { IS_SAFARI } from "@/userscripts/env";
+import {
+  is_userjs_intercept_enabled,
+  USERJS_INTERCEPT_KEY,
+} from "@/userscripts/utils";
 
 export default defineComponent({
   name: "PageOptions",
-  components: { CustomServer, IntervalSelector },
+  components: { CustomServer, IntervalSelector, Switch },
   data() {
     return {
       channel: "release",
+      interceptUserJs: true,
+      // Safari does not let the extension intercept .user.js navigations
+      isSafari: !!IS_SAFARI,
       updateState: "idle" as "idle" | "updating" | "done",
       doneTimer: null as ReturnType<typeof setTimeout> | null,
     };
@@ -127,26 +158,36 @@ export default defineComponent({
         this.doneTimer = null;
       }, 1000);
     },
+    async toggleInterceptUserJs() {
+      this.interceptUserJs = !this.interceptUserJs;
+      await browser.storage.local.set({
+        [USERJS_INTERCEPT_KEY]: this.interceptUserJs,
+      });
+    },
     async selectChannel(channel: string) {
       this.channel = channel;
       await browser.runtime.sendMessage({ type: "setChannel", value: channel });
     },
-    onChannelStorageChanged(
+    onStorageChanged(
       changes: Record<string, browser.Storage.StorageChange>,
       areaName: string,
     ) {
-      if (areaName !== "local" || !changes.channel) return;
-      const newChannel = changes.channel.newValue;
+      if (areaName !== "local") return;
+      const newChannel = changes.channel?.newValue;
       if (typeof newChannel === "string") this.channel = newChannel;
+      if (USERJS_INTERCEPT_KEY in changes) {
+        this.interceptUserJs = changes[USERJS_INTERCEPT_KEY].newValue !== false;
+      }
     },
   },
   async mounted() {
-    browser.storage.onChanged.addListener(this.onChannelStorageChanged);
+    browser.storage.onChanged.addListener(this.onStorageChanged);
     const channel = await browser.runtime.sendMessage({ type: "getChannel" });
     if (channel) this.channel = channel as string;
+    this.interceptUserJs = await is_userjs_intercept_enabled();
   },
   beforeUnmount() {
-    browser.storage.onChanged.removeListener(this.onChannelStorageChanged);
+    browser.storage.onChanged.removeListener(this.onStorageChanged);
     if (this.doneTimer) clearTimeout(this.doneTimer);
   },
 });
@@ -249,6 +290,21 @@ export default defineComponent({
   font-size: 14px;
   font-weight: 600;
   color: var(--on-surface);
+}
+
+.row__sub {
+  font-size: 12.5px;
+  color: var(--on-surface-variant);
+  margin-top: 2px;
+}
+
+.row--toggle {
+  width: 100%;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 @media (max-width: 720px) {
