@@ -112,6 +112,22 @@
   "serverInvalidResponse": {
     "message": "Server returned an unexpected response"
   },
+  "pluginNotInCatalog": {
+    "message": "Plugin is not in the channel catalog"
+  },
+  "pluginEnableFailed": {
+    "message": "Could not enable $NAME$: $REASON$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Draw tools"
+      },
+      "reason": {
+        "content": "$2",
+        "example": "Server is not available"
+      }
+    }
+  },
   "release": {
     "message": "Release"
   },

@@ -23,17 +23,10 @@
 
 <script lang="ts">
 import browser from "webextension-polyfill";
-import type { CheckStatus, FetchError, UpdateStatus } from "lib-iitc-manager";
+import type { CheckStatus, UpdateStatus } from "lib-iitc-manager";
 import { t } from "@/i18n";
+import { managerErrorText } from "@/manager-errors";
 import type { FrontendMessage } from "@/types/messages";
-
-/** Why a check failed; a check that threw has no error and reads as a network error */
-function errorText(error?: FetchError): string {
-  if (error?.kind === "http")
-    return t("serverError", String(error.status ?? ""));
-  if (error?.kind === "invalid") return t("serverInvalidResponse");
-  return t("serverNotAvailable");
-}
 
 export default defineComponent({
   name: "UpdateStatus",
@@ -55,7 +48,7 @@ export default defineComponent({
     },
     error(): string {
       const retry = this.check?.retry;
-      return retry ? errorText(retry.error) : "";
+      return retry ? managerErrorText(retry.error) : "";
     },
     statusText(): string {
       if (this.error) return t("updateCheckFailed", this.error);

@@ -117,19 +117,17 @@ export default defineBackground(() => {
           return await manager.getUpdateStatus();
         case "managePlugin":
           if (msg.action !== "on") {
-            await manager.managePlugin(msg.uid, msg.action);
-            break;
+            return await manager.managePlugin(msg.uid, msg.action);
           }
           // Enabling may download the plugin code
           pluginDownloads++;
           sendProgressbarState();
           try {
-            await manager.managePlugin(msg.uid, msg.action);
+            return await manager.managePlugin(msg.uid, msg.action);
           } finally {
             pluginDownloads--;
             sendProgressbarState();
           }
-          break;
         case "setChannel":
           await manager.setChannel(msg.value);
           break;
