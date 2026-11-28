@@ -106,6 +106,18 @@
   "updateExternalFrequency": {
     "message": "External plugins checks for updates"
   },
+  "userJsLinksTitle": {
+    "message": "Userscript links"
+  },
+  "userJsLinksHint": {
+    "message": "What happens when you open a link to a .user.js file"
+  },
+  "interceptUserJs": {
+    "message": "Open in IITC Button"
+  },
+  "interceptUserJsHint": {
+    "message": "Turn off to let the browser or another userscript manager handle these links"
+  },
   "every5seconds": {
     "message": "Every 5 Seconds"
   },

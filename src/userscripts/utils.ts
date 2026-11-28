@@ -9,6 +9,13 @@ export async function is_iitc_enabled(): Promise<boolean> {
   return status !== false;
 }
 
+export const USERJS_INTERCEPT_KEY = "intercept_userjs";
+
+export async function is_userjs_intercept_enabled(): Promise<boolean> {
+  const data = await browser.storage.local.get(USERJS_INTERCEPT_KEY);
+  return data[USERJS_INTERCEPT_KEY] !== false;
+}
+
 export function is_userscripts_api_available(): boolean {
   try {
     // Property access which throws if developer mode is not enabled.
