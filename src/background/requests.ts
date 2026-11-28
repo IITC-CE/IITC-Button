@@ -161,6 +161,18 @@ async function bypass(tabId: number, url: string): Promise<void> {
   await browser.tabs.update(tabId, { url });
 }
 
+// Reopens the URL in the tab past the interception, for the browser or another userscript manager
+export async function openUserJsWithoutInterception(
+  tabId: number,
+  url: string,
+): Promise<void> {
+  if (IS_USERSCRIPTS_API) {
+    await browser.tabs.update(tabId, { url: `${url}#pass` });
+  } else {
+    await bypass(tabId, url);
+  }
+}
+
 /**
  * Checks the URL for availability of the IITC plugin.
  * Closes the tab if the URL was opened in a new tab.

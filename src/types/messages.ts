@@ -34,7 +34,8 @@ export type BackgroundMessage =
   | { type: "getUpdateCheckInterval"; channel?: string }
   | { type: "getNetworkHost" }
   | { type: "setCustomChannelUrl"; value: string }
-  | { type: "setUpdateCheckInterval"; interval: number; channel: string };
+  | { type: "setUpdateCheckInterval"; interval: number; channel: string }
+  | { type: "openUserJsWithoutInterception"; url: string };
 
 // Messages sent from background to popup/jsview/settings
 export type FrontendMessage =

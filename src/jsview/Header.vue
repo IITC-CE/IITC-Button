@@ -15,6 +15,12 @@
           </button>
         </template>
       </PluginInfo>
+      <button
+        class="btn btn-secondary"
+        @click="$emit('openWithoutInterception')"
+      >
+        {{ t("openWithoutInterception") }}
+      </button>
     </div>
   </div>
 </template>
@@ -31,6 +37,7 @@ import { uuidv4 } from "@/uuid";
 export default defineComponent({
   name: "Header",
   components: { PluginInfo },
+  emits: ["openWithoutInterception"],
   props: {
     meta: {
       type: Object as PropType<PluginMeta>,
@@ -159,6 +166,19 @@ export default defineComponent({
 }
 .btn:hover {
   filter: brightness(1.08);
+}
+
+.btn-secondary {
+  width: 100%;
+  justify-content: center;
+  margin-top: 12px;
+  background: transparent;
+  color: var(--sidebar-on-surface);
+  box-shadow: inset 0 0 0 1px var(--sidebar-outline);
+}
+.btn-secondary:hover {
+  filter: none;
+  background: var(--sidebar-surface-container);
 }
 
 .btn.disabled {

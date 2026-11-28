@@ -1,7 +1,12 @@
 <!-- @license Copyright (C) IITC-CE - GPL-3.0 with Store Exception - see LICENSE and COPYING.STORE -->
 <template>
   <div class="page">
-    <Header ref="header" :meta="meta" :code="code"></Header>
+    <Header
+      ref="header"
+      :meta="meta"
+      :code="code"
+      @open-without-interception="openWithoutInterception(url)"
+    ></Header>
     <Code :code="code" :status="status" />
   </div>
 </template>
@@ -24,22 +29,22 @@ export default defineComponent({
     return {
       meta: {},
       code: "",
+      url: "",
       status: t("loading"),
     };
   },
   methods: {
     t: t,
-    bypass: async function (tabId: number | undefined, url: string) {
-      await browser.tabs.create({
-        url: `${url}#pass`,
+    openWithoutInterception: async function (url: string) {
+      await browser.runtime.sendMessage({
+        type: "openUserJsWithoutInterception",
+        url,
       });
-      if (tabId !== undefined) await browser.tabs.remove(tabId);
     },
   },
   async mounted() {
     let url = "";
     let code = undefined;
-    let tabId = undefined;
 
     const uniqId = new URL(window.location.href).searchParams.get("uniqId");
     if (uniqId) {
@@ -51,16 +56,12 @@ export default defineComponent({
     } else {
       const last_userscript_request = (await browser.storage.local
         .get("last_userscript_request")
-        .then((d) => d.last_userscript_request)) as {
-        tabId: number;
-        url: string;
-      };
-      tabId = last_userscript_request["tabId"];
+        .then((d) => d.last_userscript_request)) as { url: string };
       url = last_userscript_request["url"];
 
       code = await fetchData(url);
       if (!code) {
-        return await this.bypass(tabId, url);
+        return await this.openWithoutInterception(url);
       }
     }
 
@@ -69,13 +70,14 @@ export default defineComponent({
       !uniqId &&
       (meta === null || !("name" in meta) || meta.name === undefined)
     ) {
-      return await this.bypass(tabId, url);
+      return await this.openWithoutInterception(url);
     }
 
     if (!meta) return;
 
     document.title = `${meta["name"]} — ${t("jsViewTitle")} — IITC Button`;
     meta["filename"] = url.substr(url.lastIndexOf("/") + 1);
+    this.url = url;
     this.meta = meta as Record<string, unknown>;
     this.code = code as string;
   },

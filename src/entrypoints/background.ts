@@ -11,7 +11,7 @@ import {
   onRequestOpenIntel,
   onToggleIITC,
 } from "@/background/intel";
-import "@/background/requests";
+import { openUserJsWithoutInterception } from "@/background/requests";
 import {
   is_iitc_enabled,
   is_userscripts_api_available,
@@ -182,6 +182,11 @@ export default defineBackground(() => {
           return manager.networkHost;
         case "setCustomChannelUrl":
           await manager.setCustomChannelUrl(msg.value);
+          break;
+        case "openUserJsWithoutInterception":
+          if (sender.tab?.id !== undefined) {
+            await openUserJsWithoutInterception(sender.tab.id, msg.url);
+          }
           break;
         case "setUpdateCheckInterval":
           await manager.setUpdateCheckInterval(msg.interval, msg.channel);
