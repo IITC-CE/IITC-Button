@@ -84,8 +84,7 @@ export default defineComponent({
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
-  /* With the toolbar's bottom padding and the tags' top padding, 10px on both sides */
-  margin: 6px 12px 4px;
+  margin: 0 12px 10px;
   padding: 8px 8px 8px 12px;
   border-radius: 10px;
   background: var(--state-error);
