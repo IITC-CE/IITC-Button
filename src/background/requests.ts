@@ -2,7 +2,7 @@
 
 import browser from "webextension-polyfill";
 import type WebExt from "webextension-polyfill";
-import { IS_USERSCRIPTS_API } from "@/userscripts/env";
+import { IS_SAFARI, IS_USERSCRIPTS_API } from "@/userscripts/env";
 import { parseMeta, fetchResource, getUniqueId } from "lib-iitc-manager";
 import {
   is_userjs_intercept_enabled,
@@ -58,7 +58,8 @@ export function onBeforeRequest(
   }
 }
 
-if (browser.webRequest) {
+// Safari does not deliver webRequest events to a non-persistent background
+if (browser.webRequest && !IS_SAFARI) {
   const extraInfoSpec: WebExt.WebRequest.OnBeforeRequestOptions[] =
     !IS_USERSCRIPTS_API ? ["blocking"] : [];
   browser.webRequest.onBeforeRequest.addListener(

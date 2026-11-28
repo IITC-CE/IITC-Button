@@ -46,7 +46,9 @@ export default defineConfig({
 
     const perms = result.permissions as string[];
 
-    perms.push("webRequest", "alarms");
+    perms.push("alarms");
+    // Safari does not deliver webRequest events to a non-persistent background
+    if (browser !== "safari") perms.push("webRequest");
 
     result.host_permissions = [
       "https://intel.ingress.com/*",
@@ -94,7 +96,8 @@ export default defineConfig({
           strict_min_version: "113.0",
         },
       };
-      perms.push("webRequestBlocking", "scripting");
+      perms.push("scripting");
+      if (browser === "firefox") perms.push("webRequestBlocking");
 
       if (browser === "firefox" && isProd) {
         result.content_security_policy = {
