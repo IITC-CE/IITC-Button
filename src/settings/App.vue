@@ -9,12 +9,14 @@
       <PageBackup v-if="tab === 'backup'"></PageBackup>
       <PageDebug v-if="tab === 'debug'"></PageDebug>
     </main>
+    <SidebarFooter class="app__footer" />
   </div>
 </template>
 
 <script lang="ts">
 import { t } from "@/i18n";
 import Sidebar from "./Sidebar.vue";
+import SidebarFooter from "./SidebarFooter.vue";
 import ProgressBar from "@/components/ProgressBar.vue";
 import PageOptions from "./options/Main.vue";
 import PageAddPlugin from "./add/Main.vue";
@@ -25,6 +27,7 @@ export default defineComponent({
   name: "App",
   components: {
     Sidebar,
+    SidebarFooter,
     ProgressBar,
     PageOptions,
     PageAddPlugin,
@@ -79,12 +82,24 @@ body {
   min-width: 0;
 }
 
+/* In the wide layout the footer is inside the sidebar */
+.app__footer {
+  display: none;
+}
+
 @media (max-width: 900px) {
   .app {
     flex-direction: column;
     height: auto;
     min-height: 100vh;
     overflow: visible;
+  }
+
+  .app__footer {
+    display: block;
+    padding: 16px 12px;
+    background: var(--sidebar-surface);
+    border-top: 1px solid var(--sidebar-outline);
   }
 }
 </style>

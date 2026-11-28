@@ -48,6 +48,8 @@
             </button>
           </div>
 
+          <UpdateStatus />
+
           <CustomServer v-if="channel === 'custom'" />
         </section>
 
@@ -113,6 +115,7 @@ import browser from "webextension-polyfill";
 import { t } from "@/i18n";
 import CustomServer from "./CustomServer.vue";
 import IntervalSelector from "./IntervalSelector.vue";
+import UpdateStatus from "./UpdateStatus.vue";
 import Switch from "@/components/Switch.vue";
 import { IS_SAFARI } from "@/userscripts/env";
 import {
@@ -122,7 +125,7 @@ import {
 
 export default defineComponent({
   name: "PageOptions",
-  components: { CustomServer, IntervalSelector, Switch },
+  components: { CustomServer, IntervalSelector, Switch, UpdateStatus },
   data() {
     return {
       channel: "release",

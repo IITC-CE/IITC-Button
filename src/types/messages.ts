@@ -7,6 +7,7 @@ import type {
   BackupData,
   UserScript,
   Plugin,
+  UpdateStatus,
 } from "lib-iitc-manager";
 import type { XhrRequestData } from "./xhr";
 
@@ -17,6 +18,8 @@ export type BackgroundMessage =
   | { type: "popupWasOpened" }
   | { type: "XHRFallbackRequest"; value: XhrRequestData }
   | { type: "getPluginsView" }
+  | { type: "getProgressbarState" }
+  | { type: "getUpdateStatus" }
   | { type: "managePlugin"; uid: string; action: "on" | "off" | "delete" }
   | { type: "setChannel"; value: Channel }
   | { type: "safeUpdate" }
@@ -39,8 +42,8 @@ export type BackgroundMessage =
 
 // Messages sent from background to popup/jsview/settings
 export type FrontendMessage =
-  | { type: "showMessage"; message: string }
   | { type: "showProgressbar"; value: boolean }
+  | { type: "updateStatusChanged"; status: UpdateStatus }
   | ({ type: "pluginsViewChanged" } & PluginsView)
   | { type: "resolveAddUserScripts"; id: string; scripts: PluginDict }
   | { type: "resolveGetPluginInfo"; info: Plugin | null }

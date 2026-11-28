@@ -11,6 +11,7 @@ export default defineComponent({
   data() {
     return {
       active: false,
+      received: false,
     };
   },
   methods: {
@@ -18,11 +19,18 @@ export default defineComponent({
       const msg = request as { type: string; value?: boolean };
       if (msg.type === "showProgressbar") {
         this.active = Boolean(msg.value);
+        this.received = true;
       }
     },
   },
-  mounted() {
+  async mounted() {
     browser.runtime.onMessage.addListener(this.onMessage);
+    // A check or download may already be running when the page opens
+    const active = await browser.runtime.sendMessage({
+      type: "getProgressbarState",
+    });
+    // A state sent while the request was pending is newer
+    if (!this.received) this.active = Boolean(active);
   },
   beforeUnmount() {
     browser.runtime.onMessage.removeListener(this.onMessage);

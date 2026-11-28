@@ -52,6 +52,91 @@
   "updateChannelHint": {
     "message": "Determines which build of IITC-CE the extension fetches"
   },
+  "updateLastCheck": {
+    "message": "Last check: $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "5 minutes ago"
+      }
+    }
+  },
+  "updateLastCheckJustNow": {
+    "message": "just now"
+  },
+  "updateChecking": {
+    "message": "Checking for updates…"
+  },
+  "updateCheckFailed": {
+    "message": "Update failed: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Server is not available"
+      }
+    }
+  },
+  "updateNextCheck": {
+    "message": "Next check $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "in 5 hours"
+      }
+    }
+  },
+  "updateNextAttempt": {
+    "message": "Next attempt $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "in 5 minutes"
+      }
+    }
+  },
+  "updateRetry": {
+    "message": "Retry"
+  },
+  "serverNotAvailable": {
+    "message": "Server is not available"
+  },
+  "serverError": {
+    "message": "Server responded with error $STATUS$",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "503"
+      }
+    }
+  },
+  "serverInvalidResponse": {
+    "message": "Server returned an unexpected response"
+  },
+  "pluginNotInCatalog": {
+    "message": "Plugin is not in the channel catalog"
+  },
+  "pluginEnableFailed": {
+    "message": "Could not enable $NAME$: $REASON$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Draw tools"
+      },
+      "reason": {
+        "content": "$2",
+        "example": "Server is not available"
+      }
+    }
+  },
+  "channelCheckFailed": {
+    "message": "New plugins can't be downloaded: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Server is not available"
+      }
+    }
+  },
   "release": {
     "message": "Release"
   },
@@ -235,15 +320,6 @@
   },
   "loading": {
     "message": "Loading…"
-  },
-  "serverNotAvailableRetry": {
-    "message": "The server is not available. Retry after $NUM$ second",
-    "placeholders": {
-      "num": {
-        "content": "$1",
-        "example": "5"
-      }
-    }
   },
   "external": {
     "message": "External"

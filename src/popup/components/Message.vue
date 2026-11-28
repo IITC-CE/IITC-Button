@@ -34,37 +34,21 @@ export default defineComponent({
 <style scoped>
 .message {
   box-sizing: border-box;
-  background: var(--sidebar-surface-container);
+  background: oklch(from var(--sidebar-surface-container) calc(l + 0.1) c h);
   position: absolute;
-  bottom: -35px;
+  bottom: 0;
   width: 100%;
-  height: 0;
-  line-height: 35px;
-  padding: 0 10px 0 10px;
+  line-height: 19px;
+  padding: 8px 10px;
   color: var(--sidebar-on-surface);
   font-weight: 400;
-  white-space: nowrap;
-  transition:
-    bottom 0.3s ease-in-out,
-    height 0.3s ease-in-out;
+  overflow-wrap: anywhere;
+  transform: translateY(100%);
+  transition: transform 0.3s ease-in-out;
   z-index: 10;
 }
-#message::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  top: 0;
-  width: 40px;
-  height: 100%;
-  background: linear-gradient(
-    to right,
-    transparent,
-    var(--sidebar-surface-container) 100%
-  );
-}
 .message.opened {
-  bottom: 0;
-  height: 35px;
+  transform: translateY(0);
 }
 
 #app.is_safari .message {

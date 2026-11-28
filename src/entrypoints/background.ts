@@ -4,7 +4,6 @@ import type { StorageAPI } from "lib-iitc-manager";
 import browser from "webextension-polyfill";
 import type WebExt from "webextension-polyfill";
 import { IS_SCRIPTING_API, IS_USERSCRIPTS_API } from "@/userscripts/env";
-import { t } from "@/i18n";
 import {
   onUpdatedListener,
   onRemovedListener,
@@ -24,25 +23,23 @@ import { xmlHttpRequestFallbackHandler } from "@/background/xhr-fallback";
 import type { BackgroundMessage } from "@/types/messages";
 
 export default defineBackground(() => {
+  let updateChecking = false;
+  let pluginDownloads = 0;
+  const isProgressbarActive = () => updateChecking || pluginDownloads > 0;
+  const sendProgressbarState = () => {
+    browser.runtime
+      .sendMessage({ type: "showProgressbar", value: isProgressbarActive() })
+      .catch(() => {}); // If popup is closed, message goes nowhere and an error occurs. Ignore.
+  };
+
   const manager = new Manager({
     storage: browser.storage.local as unknown as StorageAPI,
-    message: (message, args) => {
+    onUpdateStatusChanged: (status) => {
+      updateChecking = status.internal.checking || status.external.checking;
+      sendProgressbarState();
       browser.runtime
-        .sendMessage({
-          type: "showMessage",
-          message: t(message, args),
-        })
-        .then()
-        .catch(() => {}); // If popup is closed, message goes nowhere and an error occurs. Ignore.
-    },
-    onProgress: (is_show) => {
-      browser.runtime
-        .sendMessage({
-          type: "showProgressbar",
-          value: is_show,
-        })
-        .then()
-        .catch(() => {}); // If popup is closed, message goes nowhere and an error occurs. Ignore.
+        .sendMessage({ type: "updateStatusChanged", status })
+        .catch(() => {}); // If no page is open, message goes nowhere and an error occurs. Ignore.
     },
     onPluginsViewChanged: ({ plugins, categories, core }) => {
       browser.runtime
@@ -114,9 +111,23 @@ export default defineBackground(() => {
           break;
         case "getPluginsView":
           return await manager.getPluginsView();
+        case "getProgressbarState":
+          return isProgressbarActive();
+        case "getUpdateStatus":
+          return await manager.getUpdateStatus();
         case "managePlugin":
-          await manager.managePlugin(msg.uid, msg.action);
-          break;
+          if (msg.action !== "on") {
+            return await manager.managePlugin(msg.uid, msg.action);
+          }
+          // Enabling may download the plugin code
+          pluginDownloads++;
+          sendProgressbarState();
+          try {
+            return await manager.managePlugin(msg.uid, msg.action);
+          } finally {
+            pluginDownloads--;
+            sendProgressbarState();
+          }
         case "setChannel":
           await manager.setChannel(msg.value);
           break;

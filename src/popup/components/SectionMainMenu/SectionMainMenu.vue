@@ -6,6 +6,7 @@
       <ChannelStrip :collapsed="!!search_query"></ChannelStrip>
       <SearchBar v-model="search_query"></SearchBar>
     </div>
+    <ChannelBanner v-show="!search_query"></ChannelBanner>
     <Tags :categories="categories" :all_plugins="plugins_flat"></Tags>
     <PluginList
       :plugins="pluginsToDisplay"
@@ -26,16 +27,18 @@
 <script lang="ts">
 import Title from "./Title.vue";
 import ChannelStrip from "./ChannelStrip.vue";
+import ChannelBanner from "./ChannelBanner.vue";
 import PluginSheet from "./PluginSheet.vue";
 import SearchBar from "./SearchBar.vue";
-import { type PropType } from "vue";
+import { type PropType, toRaw } from "vue";
 import { mixin } from "../mixins";
 import { searchPlugins } from "@/popup/search";
 import PluginList from "./PluginList/PluginList.vue";
 import Tags from "./Tags/Tags.vue";
 import browser from "webextension-polyfill";
 import { emitter } from "@/popup/eventBus";
-import type { Plugin, PluginDict } from "lib-iitc-manager";
+import type { ManagePluginResult, Plugin, PluginDict } from "lib-iitc-manager";
+import { managerErrorText } from "@/manager-errors";
 
 export default defineComponent({
   name: "SectionMainMenu",
@@ -85,8 +88,8 @@ export default defineComponent({
         ),
       );
     },
-    async updatePlugin(updatedPlugin: Plugin) {
-      this.$emit("update-plugin", updatedPlugin);
+    showPlugin(plugin: Plugin) {
+      this.$emit("update-plugin", plugin);
 
       if (this.search_query) {
         this.search_results = searchPlugins(
@@ -94,12 +97,34 @@ export default defineComponent({
           this.plugins_flat,
         );
       }
+    },
+    async updatePlugin(updatedPlugin: Plugin) {
+      const previous = this.plugins_flat[updatedPlugin.uid];
+      this.showPlugin(updatedPlugin);
 
-      await browser.runtime.sendMessage({
-        type: "managePlugin",
-        uid: updatedPlugin.uid,
-        action: updatedPlugin.status,
-      });
+      const result = (await browser.runtime
+        .sendMessage({
+          type: "managePlugin",
+          uid: updatedPlugin.uid,
+          action: updatedPlugin.status,
+        })
+        .catch(() => null)) as ManagePluginResult | null;
+      if (result?.ok) return;
+
+      // A failed enable changes nothing in the background, so the switch goes back -
+      // unless another click or a view from the background has replaced it meanwhile
+      const current = toRaw(this.plugins_flat[updatedPlugin.uid]);
+      if (previous && current === toRaw(updatedPlugin)) {
+        this.showPlugin(previous);
+      }
+      if (result) {
+        this.showMessage(
+          this.t("pluginEnableFailed", [
+            this.__("name", updatedPlugin),
+            managerErrorText(result.error),
+          ]),
+        );
+      }
     },
     deletePlugin(pluginUID: string) {
       this.$emit("delete-plugin", pluginUID);
@@ -145,7 +170,15 @@ export default defineComponent({
       this.infoPlugin = plugin;
     });
   },
-  components: { Tags, PluginList, Title, ChannelStrip, PluginSheet, SearchBar },
+  components: {
+    Tags,
+    PluginList,
+    Title,
+    ChannelStrip,
+    ChannelBanner,
+    PluginSheet,
+    SearchBar,
+  },
 });
 </script>
 

@@ -28,43 +28,21 @@
 
     <div class="sidebar__spacer"></div>
 
-    <div class="sidebar__version" v-if="version">
-      <span class="sidebar__version-name">IITC-Button</span>
-      <span class="sidebar__version-num">v{{ version }}</span>
-    </div>
-
-    <div class="sidebar__links">
-      <a
-        v-for="link in links"
-        :key="link.label"
-        class="sidebar__link"
-        :href="link.href"
-        :title="link.title"
-        target="_blank"
-        rel="noopener"
-      >
-        <i class="material-icons sidebar__link-icon">{{ link.icon }}</i>
-        <span>{{ link.label }}</span>
-      </a>
-    </div>
+    <SidebarFooter class="sidebar__footer" />
   </aside>
 </template>
 
 <script lang="ts">
-import browser from "webextension-polyfill";
 import { t } from "@/i18n";
+import SidebarFooter from "./SidebarFooter.vue";
 
 export default defineComponent({
   name: "Sidebar",
+  components: { SidebarFooter },
   props: {
     tab: String,
   },
   emits: ["setTab"],
-  data() {
-    return {
-      version: "",
-    };
-  },
   computed: {
     groups() {
       return [
@@ -82,40 +60,9 @@ export default defineComponent({
         },
       ];
     },
-    links() {
-      return [
-        {
-          label: "iitc.app",
-          title: "iitc.app",
-          href: "https://iitc.app",
-          icon: "public",
-        },
-        {
-          label: "IITC-CE",
-          title: "github.com/IITC-CE/ingress-intel-total-conversion",
-          href: "https://github.com/IITC-CE/ingress-intel-total-conversion",
-          icon: "code",
-        },
-        {
-          label: t("donate"),
-          title: t("donate"),
-          href: "https://iitc.app/donate",
-          icon: "favorite",
-        },
-        {
-          label: "IITC-Button",
-          title: "github.com/IITC-CE/IITC-Button",
-          href: "https://github.com/IITC-CE/IITC-Button",
-          icon: "code",
-        },
-      ];
-    },
   },
   methods: {
     t: t,
-  },
-  mounted() {
-    this.version = browser.runtime.getManifest().version;
   },
 });
 </script>
@@ -193,100 +140,19 @@ export default defineComponent({
   min-height: 24px;
 }
 
-.sidebar__version {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
-  margin-bottom: 8px;
-  border-radius: 10px;
-  background: var(--sidebar-hover);
-}
-
-.sidebar__version-name {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--sidebar-on-surface);
-}
-
-.sidebar__version-num {
-  font-size: 11.5px;
-  font-family: var(--font-mono);
-  color: var(--sidebar-on-surface-variant);
-}
-
-.sidebar__links {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-
-.sidebar__link {
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--sidebar-on-surface-variant);
-  font-size: 11.5px;
-  font-weight: 600;
-  border: 1px solid var(--sidebar-outline);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  cursor: pointer;
-  text-decoration: none;
-  min-width: 0;
-}
-
-.sidebar__link span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sidebar__link:hover {
-  background: var(--sidebar-hover);
-  color: var(--sidebar-on-surface);
-}
-
-.sidebar__link-icon {
-  font-size: 15px;
-  flex-shrink: 0;
-}
-
 @media (max-width: 900px) {
   .sidebar {
     width: 100%;
     box-sizing: border-box;
     border-right: 0;
     border-bottom: 1px solid var(--sidebar-outline);
+    padding-top: 16px;
   }
 
-  .sidebar__spacer {
+  .brand,
+  .sidebar__spacer,
+  .sidebar__footer {
     display: none;
-  }
-
-  .sidebar__version {
-    margin-top: 16px;
-  }
-
-  .nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .nav__group {
-    flex: 1;
-  }
-
-  .nav__group + .nav__group {
-    margin-top: 0;
-  }
-
-  .sidebar__links {
-    margin-top: 16px;
   }
 }
 </style>
