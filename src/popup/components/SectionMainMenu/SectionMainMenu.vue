@@ -7,7 +7,12 @@
       <SearchBar v-model="search_query"></SearchBar>
     </div>
     <ChannelBanner v-show="!search_query"></ChannelBanner>
-    <Tags :categories="categories" :all_plugins="plugins_flat"></Tags>
+    <!-- v-show keeps Tags mounted so the selected tag survives a search -->
+    <Tags
+      v-show="!search_query"
+      :categories="categories"
+      :all_plugins="plugins_flat"
+    ></Tags>
     <PluginList
       :plugins="pluginsToDisplay"
       :iitc_core="iitc_core"
@@ -62,11 +67,10 @@ export default defineComponent({
   mixins: [mixin],
   computed: {
     pluginsToDisplay() {
-      let plugins = { ...this.plugins_flat };
       if (this.search_query) {
-        plugins = this.search_results;
+        return this.search_results;
       }
-      return this.filteredPlugins(plugins);
+      return this.filteredPlugins({ ...this.plugins_flat });
     },
   },
   watch: {
@@ -193,6 +197,6 @@ export default defineComponent({
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  padding: 10px 12px 4px;
+  padding: 10px 12px;
 }
 </style>

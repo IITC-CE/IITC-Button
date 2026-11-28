@@ -6,14 +6,11 @@
     :options="osOptions"
   >
     <template v-if="plugins">
-      <template v-if="active_tag === 'All'">
+      <template v-if="active_tag === 'All' && !search_query">
         <template v-if="showEnabledSection">
           <Title :text="t('pluginListEnabledPlugins')"></Title>
           <div class="list-card">
-            <Plugin
-              :plugin="iitc_core"
-              v-if="iitc_core && search_query === ''"
-            ></Plugin>
+            <Plugin :plugin="iitc_core" v-if="iitc_core"></Plugin>
             <Plugin
               v-for="(plugin, uid) in enabledPlugins"
               :key="'enabled-' + uid"
@@ -106,8 +103,7 @@ export default defineComponent({
   computed: {
     // Hidden when there's nothing to show
     showEnabledSection(): boolean {
-      const hasCore = Boolean(this.iitc_core) && this.search_query === "";
-      return hasCore || !this.objIsEmpty(this.enabledPlugins);
+      return Boolean(this.iitc_core) || !this.objIsEmpty(this.enabledPlugins);
     },
     enabledPlugins() {
       const obj = Object.fromEntries(

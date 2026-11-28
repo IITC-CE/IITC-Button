@@ -99,6 +99,6 @@ export default defineComponent({
   flex-wrap: wrap;
   gap: 5px;
   flex-shrink: 0;
-  padding: 6px 12px 8px;
+  padding: 0 12px 8px;
 }
 </style>
