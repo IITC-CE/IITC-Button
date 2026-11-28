@@ -37,6 +37,9 @@ export default defineBackground(() => {
     onUpdateStatusChanged: (status) => {
       updateChecking = status.internal.checking || status.external.checking;
       sendProgressbarState();
+      browser.runtime
+        .sendMessage({ type: "updateStatusChanged", status })
+        .catch(() => {}); // If no page is open, message goes nowhere and an error occurs. Ignore.
     },
     onPluginsViewChanged: ({ plugins, categories, core }) => {
       browser.runtime
@@ -110,6 +113,8 @@ export default defineBackground(() => {
           return await manager.getPluginsView();
         case "getProgressbarState":
           return isProgressbarActive();
+        case "getUpdateStatus":
+          return await manager.getUpdateStatus();
         case "managePlugin":
           if (msg.action !== "on") {
             await manager.managePlugin(msg.uid, msg.action);
