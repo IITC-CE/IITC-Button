@@ -17,6 +17,7 @@ export type BackgroundMessage =
   | { type: "popupWasOpened" }
   | { type: "XHRFallbackRequest"; value: XhrRequestData }
   | { type: "getPluginsView" }
+  | { type: "getProgressbarState" }
   | { type: "managePlugin"; uid: string; action: "on" | "off" | "delete" }
   | { type: "setChannel"; value: Channel }
   | { type: "safeUpdate" }
@@ -39,7 +40,6 @@ export type BackgroundMessage =
 
 // Messages sent from background to popup/jsview/settings
 export type FrontendMessage =
-  | { type: "showMessage"; message: string }
   | { type: "showProgressbar"; value: boolean }
   | ({ type: "pluginsViewChanged" } & PluginsView)
   | { type: "resolveAddUserScripts"; id: string; scripts: PluginDict }

@@ -7,7 +7,6 @@ import type { FrontendMessage } from "@/types/messages";
 // Minimal shape of the Vue component instance used by init/onMessageListener
 interface PopupAppInstance {
   $data: PopupAppData;
-  showMessage(msg: string): void;
 }
 
 interface PopupAppData {
@@ -54,9 +53,6 @@ export async function onMessageListener(self: PopupAppInstance): Promise<void> {
   browser.runtime.onMessage.addListener(function (request: unknown) {
     const msg = request as FrontendMessage;
     switch (msg.type) {
-      case "showMessage":
-        self.showMessage(msg.message);
-        break;
       case "pluginsViewChanged":
         setPluginsView(appData, msg);
         break;
