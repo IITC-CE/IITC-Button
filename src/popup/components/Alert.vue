@@ -54,7 +54,7 @@ export default defineComponent({
     onClickButton: async function (action: string) {
       switch (action) {
         case "chromeUserScripts":
-          await this.openLink("https://www.tampermonkey.net/faq.php#Q209");
+          await this.openLink("https://iitc.app/download#chrome-setup");
           break;
         case "hostPermissionIntel":
           await this.requestPermissions(intelOrigins);
