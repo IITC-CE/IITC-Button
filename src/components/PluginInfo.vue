@@ -11,7 +11,7 @@
         ></span>
       </div>
       <div class="plugin-info__heading">
-        <h3 class="plugin-info__name">{{ meta.name }}</h3>
+        <h3 class="plugin-info__name">{{ name }}</h3>
         <span class="plugin-info__category">{{
           meta.category || t("defaultCategory")
         }}</span>
@@ -21,13 +21,13 @@
 
     <template v-if="compact">
       <p
-        v-if="meta.description"
+        v-if="description"
         ref="summary"
         class="plugin-info__summary"
         :class="{ expanded: summary_expanded, expandable: summary_clipped }"
         @click="toggleSummary"
       >
-        {{ meta.description }}
+        {{ description }}
       </p>
       <div class="plugin-info__facts" v-if="meta.version || meta.author">
         <span v-if="meta.version">
@@ -54,10 +54,10 @@
 
     <div
       class="plugin-info__details"
-      v-if="!compact && (meta.description || meta.version || meta.author)"
+      v-if="!compact && (description || meta.version || meta.author)"
     >
-      <p class="plugin-info__description" v-if="meta.description">
-        {{ meta.description }}
+      <p class="plugin-info__description" v-if="description">
+        {{ description }}
       </p>
       <div class="plugin-info__row" v-if="meta.version">
         <span class="plugin-info__label">{{ t("version") }}</span>
@@ -167,6 +167,11 @@ export default defineComponent({
   },
   methods: {
     t: t,
+    localized(key: string): string {
+      const lang = browser.i18n.getUILanguage();
+      const value = this.meta[`${key}:${lang}`] ?? this.meta[key];
+      return typeof value === "string" ? value : "";
+    },
     toggleSummary() {
       if (this.summary_clipped) this.summary_expanded = !this.summary_expanded;
     },
@@ -184,6 +189,12 @@ export default defineComponent({
     },
   },
   computed: {
+    name(): string {
+      return this.localized("name");
+    },
+    description(): string {
+      return this.localized("description");
+    },
     badge(): "override" | "user" | null {
       if (this.meta["override"] === true) return "override";
       if (this.meta["user"] === true) return "user";
@@ -206,7 +217,7 @@ export default defineComponent({
         this.domains = humanizeMatch(this.meta);
       },
     },
-    "meta.description": { handler: "measureSummary", flush: "post" },
+    description: { handler: "measureSummary", flush: "post" },
     summary_expanded: { handler: "measureSummary", flush: "post" },
   },
   async mounted() {
