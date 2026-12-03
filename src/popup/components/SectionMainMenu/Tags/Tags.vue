@@ -28,11 +28,15 @@ export default defineComponent({
     };
   },
   mounted() {
-    emitter.on("tag:active", (activeTag) => {
-      this.activeTag = activeTag;
-    });
+    emitter.on("tag:active", this.setActiveTag);
+  },
+  beforeUnmount() {
+    emitter.off("tag:active", this.setActiveTag);
   },
   methods: {
+    setActiveTag(activeTag: string) {
+      this.activeTag = activeTag;
+    },
     isRecentlyAdded(plugin: Plugin, currentTime: number) {
       const oneHourInSeconds = 60 * 60;
       return plugin.addedAt && currentTime - plugin.addedAt <= oneHourInSeconds;

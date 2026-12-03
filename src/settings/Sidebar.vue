@@ -48,7 +48,10 @@ export default defineComponent({
       return [
         {
           label: t("sidebarPlugins"),
-          items: [{ id: "add", label: t("addExternalPlugin"), icon: "add" }],
+          items: [
+            { id: "add", label: t("addExternalPlugin"), icon: "add" },
+            { id: "plugins", label: t("pluginList"), icon: "extension" },
+          ],
         },
         {
           label: t("sidebarExtension"),

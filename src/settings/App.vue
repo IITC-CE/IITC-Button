@@ -4,6 +4,7 @@
     <Sidebar :tab="tab" @setTab="setTab"></Sidebar>
     <main class="content">
       <ProgressBar></ProgressBar>
+      <PagePlugins v-if="tab === 'plugins'"></PagePlugins>
       <PageOptions v-if="tab === 'options'"></PageOptions>
       <PageAddPlugin v-if="tab === 'add'"></PageAddPlugin>
       <PageBackup v-if="tab === 'backup'"></PageBackup>
@@ -18,6 +19,7 @@ import { t } from "@/i18n";
 import Sidebar from "./Sidebar.vue";
 import SidebarFooter from "./SidebarFooter.vue";
 import ProgressBar from "@/components/ProgressBar.vue";
+import PagePlugins from "./plugins/Main.vue";
 import PageOptions from "./options/Main.vue";
 import PageAddPlugin from "./add/Main.vue";
 import PageBackup from "./backup/Main.vue";
@@ -29,6 +31,7 @@ export default defineComponent({
     Sidebar,
     SidebarFooter,
     ProgressBar,
+    PagePlugins,
     PageOptions,
     PageAddPlugin,
     PageBackup,

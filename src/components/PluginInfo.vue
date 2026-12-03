@@ -1,18 +1,48 @@
 <!-- @license Copyright (C) IITC-CE - GPL-3.0 with Store Exception - see LICENSE and COPYING.STORE -->
 <template>
-  <div class="plugin-info">
+  <div class="plugin-info" :class="{ 'plugin-info--compact': compact }">
     <div class="plugin-info__header">
-      <img class="plugin-info__icon" :src="icon" alt="" />
+      <div class="plugin-info__icon-wrap">
+        <img class="plugin-info__icon" :src="icon" alt="" />
+        <span
+          v-if="compact && badge"
+          class="plugin-info__badge"
+          :class="`plugin-info__badge--${badge}`"
+        ></span>
+      </div>
       <div class="plugin-info__heading">
         <h3 class="plugin-info__name">{{ meta.name }}</h3>
         <span class="plugin-info__category">{{
           meta.category || t("defaultCategory")
         }}</span>
       </div>
+      <slot name="header-end"></slot>
     </div>
 
+    <template v-if="compact">
+      <p
+        v-if="meta.description"
+        ref="summary"
+        class="plugin-info__summary"
+        :class="{ expanded: summary_expanded, expandable: summary_clipped }"
+        @click="toggleSummary"
+      >
+        {{ meta.description }}
+      </p>
+      <div class="plugin-info__facts" v-if="meta.version || meta.author">
+        <span v-if="meta.version">
+          <span class="plugin-info__fact-label">{{ t("version") }}</span>
+          {{ meta.version }}
+        </span>
+        <span v-if="meta.author">
+          <span class="plugin-info__fact-label">{{ t("author") }}</span>
+          {{ meta.author }}
+        </span>
+      </div>
+    </template>
+
     <div
-      v-if="notice"
+      v-if="notice && !compact"
       class="plugin-info__notice"
       :class="`plugin-info__notice--${notice.level}`"
     >
@@ -24,7 +54,7 @@
 
     <div
       class="plugin-info__details"
-      v-if="meta.description || meta.version || meta.author"
+      v-if="!compact && (meta.description || meta.version || meta.author)"
     >
       <p class="plugin-info__description" v-if="meta.description">
         {{ meta.description }}
@@ -119,16 +149,33 @@ export default defineComponent({
       type: Boolean,
       default: false,
     },
+    compact: {
+      type: Boolean,
+      default: false,
+    },
   },
   data() {
     return {
       domains: null as string | string[] | null,
       show_details: false,
+      summary_expanded: false,
+      // Whether the collapsed description is cut off
+      summary_clipped: false,
+      resizeObserver: null as ResizeObserver | null,
       matchKeys: ["match", "include", "exclude-match", "exclude", "grant"],
     };
   },
   methods: {
     t: t,
+    toggleSummary() {
+      if (this.summary_clipped) this.summary_expanded = !this.summary_expanded;
+    },
+    measureSummary() {
+      // An expanded description shows no clipping; keep what was measured collapsed
+      if (this.summary_expanded) return;
+      const el = this.$refs.summary as HTMLElement | undefined;
+      this.summary_clipped = !!el && el.scrollHeight > el.clientHeight;
+    },
     async toggleDetails() {
       this.show_details = !this.show_details;
       await browser.storage.local.set({
@@ -137,6 +184,11 @@ export default defineComponent({
     },
   },
   computed: {
+    badge(): "override" | "user" | null {
+      if (this.meta["override"] === true) return "override";
+      if (this.meta["user"] === true) return "user";
+      return null;
+    },
     icon(): string {
       const icon64 = this.meta["icon64"];
       const icon = this.meta["icon"];
@@ -154,11 +206,21 @@ export default defineComponent({
         this.domains = humanizeMatch(this.meta);
       },
     },
+    "meta.description": { handler: "measureSummary", flush: "post" },
+    summary_expanded: { handler: "measureSummary", flush: "post" },
   },
   async mounted() {
+    if (this.compact) {
+      // Clipping depends on the width the card gets
+      this.resizeObserver = new ResizeObserver(() => this.measureSummary());
+      this.resizeObserver.observe(this.$el as HTMLElement);
+    }
     if (!this.detailed) return;
     const data = await browser.storage.local.get(["js_view_show_details"]);
     if (data["js_view_show_details"] === true) this.show_details = true;
+  },
+  beforeUnmount() {
+    this.resizeObserver?.disconnect();
   },
 });
 </script>
@@ -169,6 +231,25 @@ export default defineComponent({
   align-items: center;
   gap: 16px;
 }
+.plugin-info__icon-wrap {
+  position: relative;
+  flex-shrink: 0;
+  line-height: 0;
+}
+.plugin-info__badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+.plugin-info__badge--user {
+  background: var(--badge-user);
+}
+.plugin-info__badge--override {
+  background: var(--state-warning);
+}
 .plugin-info__icon {
   width: 48px;
   height: 48px;
@@ -177,6 +258,7 @@ export default defineComponent({
   object-fit: contain;
 }
 .plugin-info__heading {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -192,6 +274,46 @@ export default defineComponent({
 }
 .plugin-info__category {
   font-size: 13px;
+  color: var(--on-surface-variant);
+}
+
+.plugin-info--compact .plugin-info__header {
+  gap: 12px;
+}
+.plugin-info--compact .plugin-info__icon {
+  width: 40px;
+  height: 40px;
+}
+.plugin-info__summary {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--on-surface-variant);
+  overflow-wrap: anywhere;
+}
+.plugin-info__summary.expandable {
+  cursor: pointer;
+}
+.plugin-info__summary.expanded {
+  display: block;
+}
+.plugin-info__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--on-surface);
+  overflow-wrap: anywhere;
+}
+.plugin-info__fact-label {
+  margin-right: 4px;
+  font-weight: 600;
   color: var(--on-surface-variant);
 }
 
