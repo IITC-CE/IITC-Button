@@ -142,15 +142,18 @@ export default defineComponent({
     },
     async removePlugin(plugin: Plugin) {
       const uid = plugin.uid;
-      if (plugin.override === true) {
-        this.$emit("update-plugin", {
-          ...plugin,
-          override: false,
-          user: false,
-          status: "off",
-        });
-      } else {
-        this.$emit("delete-plugin", uid);
+      // Without the override the core reverts to the channel build, which the background sends
+      if (uid !== this.iitc_core?.uid) {
+        if (plugin.override === true) {
+          this.$emit("update-plugin", {
+            ...plugin,
+            override: false,
+            user: false,
+            status: "off",
+          });
+        } else {
+          this.$emit("delete-plugin", uid);
+        }
       }
       if (this.search_query) {
         this.search_results = searchPlugins(

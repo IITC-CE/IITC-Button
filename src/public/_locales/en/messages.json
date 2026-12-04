@@ -22,6 +22,9 @@
   "noData": {
     "message": "No data"
   },
+  "pluginList": {
+    "message": "Plugin list"
+  },
   "addExternalPlugin": {
     "message": "Add external plugin"
   },
@@ -245,6 +248,30 @@
   "pluginOverrideNotice": {
     "message": "This user plugin overrides an official plugin"
   },
+  "pluginUserBadge": {
+    "message": "User plugin"
+  },
+  "pluginOverrideBadge": {
+    "message": "Overrides official plugin"
+  },
+  "pluginDeleteConfirm": {
+    "message": "Delete $NAME$?",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Draw tools"
+      }
+    }
+  },
+  "pluginRemoveOverrideConfirm": {
+    "message": "Remove your version of $NAME$ and return to the official one?",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Draw tools"
+      }
+    }
+  },
   "pluginOpenHomepage": {
     "message": "Open homepage"
   },
@@ -458,5 +485,11 @@
   },
   "pluginListAllPlugins": {
     "message": "All plugins"
+  },
+  "pluginListTwoColumns": {
+    "message": "Two columns"
+  },
+  "pluginListOneColumn": {
+    "message": "One column"
   }
 }
