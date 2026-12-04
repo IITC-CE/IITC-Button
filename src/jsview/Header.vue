@@ -5,21 +5,21 @@
       <PluginInfo :meta="meta" :notice="notice" variant="install" dark-icon>
         <template #action>
           <button
-            id="install"
-            class="btn"
-            :class="{ disabled: installed }"
-            :disabled="installed"
-            @click="install"
+            class="btn btn-secondary"
+            @click="$emit('openWithoutInterception')"
           >
-            {{ installed ? t("installed") : button_name }}
+            {{ t("openWithoutInterception") }}
           </button>
         </template>
       </PluginInfo>
       <button
-        class="btn btn-secondary"
-        @click="$emit('openWithoutInterception')"
+        id="install"
+        class="btn btn-install"
+        :class="{ disabled: installed }"
+        :disabled="installed"
+        @click="install"
       >
-        {{ t("openWithoutInterception") }}
+        {{ installed ? t("installed") : button_name }}
       </button>
     </div>
   </div>
@@ -168,10 +168,15 @@ export default defineComponent({
   filter: brightness(1.08);
 }
 
-.btn-secondary {
+.btn-install {
   width: 100%;
   justify-content: center;
-  margin-top: 12px;
+  margin-top: 16px;
+}
+
+.btn-secondary {
+  padding: 7px 14px;
+  font-size: 13px;
   background: transparent;
   color: var(--sidebar-on-surface);
   box-shadow: inset 0 0 0 1px var(--sidebar-outline);
