@@ -2,7 +2,7 @@
 <template>
   <div class="addUserScript-wrapper">
     <div id="addUserScript" v-bind:class="{ hide: !show_header }">
-      <PluginInfo :meta="meta" :notice="notice" detailed dark-icon>
+      <PluginInfo :meta="meta" :notice="notice" variant="install" dark-icon>
         <template #action>
           <button
             id="install"

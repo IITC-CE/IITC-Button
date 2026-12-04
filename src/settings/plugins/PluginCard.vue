@@ -1,7 +1,7 @@
 <!-- @license Copyright (C) IITC-CE - GPL-3.0 with Store Exception - see LICENSE and COPYING.STORE -->
 <template>
   <div class="plugin-card" :class="plugin.status" :data-uid="plugin.uid">
-    <PluginInfo :meta="plugin" compact>
+    <PluginInfo :meta="plugin" variant="card">
       <template #header-end>
         <button
           class="plugin-card__switch"

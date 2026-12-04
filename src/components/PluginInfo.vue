@@ -1,11 +1,11 @@
 <!-- @license Copyright (C) IITC-CE - GPL-3.0 with Store Exception - see LICENSE and COPYING.STORE -->
 <template>
-  <div class="plugin-info" :class="{ 'plugin-info--compact': compact }">
+  <div class="plugin-info" :class="`plugin-info--${variant}`">
     <div class="plugin-info__header">
       <div class="plugin-info__icon-wrap">
         <img class="plugin-info__icon" :src="icon" alt="" />
         <span
-          v-if="compact && badge"
+          v-if="variant === 'card' && badge"
           class="plugin-info__badge"
           :class="`plugin-info__badge--${badge}`"
         ></span>
@@ -19,7 +19,7 @@
       <slot name="header-end"></slot>
     </div>
 
-    <template v-if="compact">
+    <template v-if="variant === 'card'">
       <p
         v-if="description"
         ref="summary"
@@ -42,7 +42,7 @@
     </template>
 
     <div
-      v-if="notice && !compact"
+      v-if="notice && variant !== 'card'"
       class="plugin-info__notice"
       :class="`plugin-info__notice--${notice.level}`"
     >
@@ -54,7 +54,7 @@
 
     <div
       class="plugin-info__details"
-      v-if="!compact && (description || meta.version || meta.author)"
+      v-if="variant !== 'card' && (description || meta.version || meta.author)"
     >
       <p class="plugin-info__description" v-if="description">
         {{ description }}
@@ -69,7 +69,7 @@
       </div>
     </div>
 
-    <template v-if="detailed">
+    <template v-if="variant === 'install'">
       <div class="plugin-info__domains">
         <span class="plugin-info__domains-label" v-if="domains === null">{{
           t("jsViewDetailsNoDomains")
@@ -141,15 +141,12 @@ export default defineComponent({
       } | null>,
       default: null,
     },
-    detailed: {
-      type: Boolean,
-      default: false,
+    // Where it is shown: popup plugin sheet, plugin list card, userscript install page
+    variant: {
+      type: String as PropType<"sheet" | "card" | "install">,
+      default: "sheet",
     },
     darkIcon: {
-      type: Boolean,
-      default: false,
-    },
-    compact: {
       type: Boolean,
       default: false,
     },
@@ -221,12 +218,12 @@ export default defineComponent({
     summary_expanded: { handler: "measureSummary", flush: "post" },
   },
   async mounted() {
-    if (this.compact) {
+    if (this.variant === "card") {
       // Clipping depends on the width the card gets
       this.resizeObserver = new ResizeObserver(() => this.measureSummary());
       this.resizeObserver.observe(this.$el as HTMLElement);
     }
-    if (!this.detailed) return;
+    if (this.variant !== "install") return;
     const data = await browser.storage.local.get(["js_view_show_details"]);
     if (data["js_view_show_details"] === true) this.show_details = true;
   },
@@ -288,10 +285,10 @@ export default defineComponent({
   color: var(--on-surface-variant);
 }
 
-.plugin-info--compact .plugin-info__header {
+.plugin-info--card .plugin-info__header {
   gap: 12px;
 }
-.plugin-info--compact .plugin-info__icon {
+.plugin-info--card .plugin-info__icon {
   width: 40px;
   height: 40px;
 }
