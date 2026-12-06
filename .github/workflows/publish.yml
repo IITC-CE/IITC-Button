@@ -5,6 +5,15 @@ on:
     workflows: ["Build IITC Button"]
     types: [completed]
   workflow_dispatch:
+    inputs:
+      run_id:
+        description: "ID of the \"Build IITC Button\" run to publish"
+        required: true
+      store:
+        description: "Store to publish to"
+        type: choice
+        options: [all, chrome, firefox]
+        default: all
 
 jobs:
   check-secret:
@@ -22,84 +31,61 @@ jobs:
             echo "defined=false" >> $GITHUB_OUTPUT;
           fi
 
-  build:
-    name: Publish to stores
+  publish:
+    name: Publish to ${{ matrix.store }}
     runs-on: ubuntu-latest
     needs: [check-secret]
     if: needs.check-secret.outputs.secrets == 'true'
+    strategy:
+      # one store failing must not cancel the other, so each can be re-run on its own
+      fail-fast: false
+      matrix:
+        store: ${{ fromJSON(inputs.store && inputs.store != 'all' && format('["{0}"]', inputs.store) || '["chrome", "firefox"]') }}
+    env:
+      BUILD_RUN_ID: ${{ inputs.run_id || github.event.workflow_run.id }}
 
     steps:
       - uses: actions/checkout@v7
 
-      - name: Get artifact ID and name from API
-        id: get-artifact-id
+      - name: Download ${{ matrix.store }} artifact
         uses: actions/github-script@v9
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
-            const runId = ${{ github.event.workflow_run.id }};
-            const artifacts = await github.rest.actions.listWorkflowRunArtifacts({
+            const store = "${{ matrix.store }}";
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
               owner: context.repo.owner,
               repo: context.repo.repo,
-              run_id: runId
+              run_id: Number(process.env.BUILD_RUN_ID),
             });
-            
-            const chromeArtifact = artifacts.data.artifacts.find(artifact => artifact.name.includes("chrome"));
-            if (chromeArtifact) {
-              core.exportVariable("chromeArtifactId", chromeArtifact.id);
-              core.exportVariable("chromeArtifactName", chromeArtifact.name);
-            } else {
-              core.setFailed("No artifact found with 'chrome' in its name");
-            }
-            
-            const firefoxArtifact = artifacts.data.artifacts.find(artifact => artifact.name.includes("firefox"));
-            if (firefoxArtifact) {
-              core.exportVariable("firefoxArtifactId", firefoxArtifact.id);
-              core.exportVariable("firefoxArtifactName", firefoxArtifact.name);
-            } else {
-              core.setFailed("No artifact found with 'firefox' in its name");
-            }
 
-      - name: Download Chrome artifact
-        uses: actions/github-script@v9
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          script: |
-            let download = await github.rest.actions.downloadArtifact({
-               owner: context.repo.owner,
-               repo: context.repo.repo,
-               artifact_id: ${{ env.chromeArtifactId }},
-               archive_format: 'zip',
-            });
-            let fs = require('fs');
-            fs.writeFileSync(`${process.env.GITHUB_WORKSPACE}/build-chrome.zip`, Buffer.from(download.data));
+            const artifact = artifacts.find(artifact => artifact.name.includes(store));
+            if (!artifact) {
+              core.setFailed(`No artifact found with '${store}' in its name`);
+              return;
+            }
+            core.exportVariable("ARTIFACT_NAME", artifact.name);
 
-      - name: Download Firefox artifact
-        uses: actions/github-script@v9
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          script: |
-            let download = await github.rest.actions.downloadArtifact({
-               owner: context.repo.owner,
-               repo: context.repo.repo,
-               artifact_id: ${{ env.firefoxArtifactId }},
-               archive_format: 'zip',
+            const download = await github.rest.actions.downloadArtifact({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              artifact_id: artifact.id,
+              archive_format: 'zip',
             });
-            let fs = require('fs');
-            fs.writeFileSync(`${process.env.GITHUB_WORKSPACE}/build-firefox.zip`, Buffer.from(download.data));
+            require('fs').writeFileSync(`${process.env.GITHUB_WORKSPACE}/build.zip`, Buffer.from(download.data));
 
       - name: Unpacking and extracting the build type from the artifact
         run: |
-          unzip -d build-chrome build-chrome.zip
-          unzip -d build-firefox build-firefox.zip
-          if [ -f "./build-firefox/.metadata/build_type" ]; then
-            BUILD_TYPE=$(cat ./build-firefox/.metadata/build_type)
+          unzip -d build build.zip
+          if [ -f "./build/.metadata/build_type" ]; then
+            BUILD_TYPE=$(cat ./build/.metadata/build_type)
             echo "BUILD_TYPE=$BUILD_TYPE" >> $GITHUB_ENV
           fi
 
       - name: Setting the extension ID and defining the file name
         if: ${{ contains(fromJSON('["release", "beta"]'), env.BUILD_TYPE) }}
         run: |
+          STORE=$(echo "${{ matrix.store }}" | tr '[:lower:]' '[:upper:]')
           if [ "$BUILD_TYPE" == "release" ]; then
             echo "CHROME_EXTENSION_ID=${{ vars.CHROME_EXTENSION_ID_RELEASE }}" >> $GITHUB_ENV
             echo "FIREFOX_EXTENSION_ID=${{ vars.FIREFOX_EXTENSION_ID_RELEASE }}" >> $GITHUB_ENV
@@ -107,8 +93,8 @@ jobs:
             echo "CHROME_EXTENSION_ID=${{ vars.CHROME_EXTENSION_ID_BETA }}" >> $GITHUB_ENV
             echo "FIREFOX_EXTENSION_ID=${{ vars.FIREFOX_EXTENSION_ID_BETA }}" >> $GITHUB_ENV
           fi
-          echo "CHROME_ZIP=./build-chrome/${{ env.chromeArtifactName }}.zip" >> $GITHUB_ENV
-          echo "FIREFOX_ZIP=./build-firefox/${{ env.firefoxArtifactName }}.zip" >> $GITHUB_ENV
+          # publish-extension only targets stores whose *_ZIP is set
+          echo "${STORE}_ZIP=./build/${ARTIFACT_NAME}.zip" >> $GITHUB_ENV
 
       - uses: actions/setup-node@v6
         if: ${{ contains(fromJSON('["release", "beta"]'), env.BUILD_TYPE) }}
@@ -121,7 +107,7 @@ jobs:
         run: npm ci
 
       - name: Zip sources for Firefox AMO
-        if: ${{ contains(fromJSON('["release", "beta"]'), env.BUILD_TYPE) }}
+        if: ${{ matrix.store == 'firefox' && contains(fromJSON('["release", "beta"]'), env.BUILD_TYPE) }}
         run: npm run zip_sources
 
       - name: Upload & release
