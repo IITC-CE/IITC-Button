@@ -11,6 +11,7 @@ on:
   pull_request:
     paths-ignore:
       - '!.github/**'
+  workflow_dispatch:
 
 jobs:
   lint:
@@ -67,7 +68,7 @@ jobs:
           FILE_NAME="${ORIGINAL_FILE_NAME##*/}"
           FILE_NAME="${FILE_NAME%.zip}"
 
-          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+          if [ "$GITHUB_EVENT_NAME" = "push" ] || [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
             if [[ "$GITHUB_REF" =~ ^refs/tags/ ]]; then
               # Release build
               echo "release" > ./build/.metadata/build_type
